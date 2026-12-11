@@ -55,6 +55,18 @@ export const NitroUserConfigSchema = z.object({
     cxxLibName: z.string().regex(safeNamePattern).refine(isNotReservedKeyword, isReservedKeywordError),
   }),
   /**
+   * HarmonyOS specific options. Required when a spec declares `@Harmony(...)`.
+   */
+  harmony: z
+    .object({
+      /**
+       * Represents the name of the HarmonyOS C++ library (aka name in CMakeLists.txt `add_library(..)`).
+       * @example `NitroTest`
+       */
+      cxxLibName: z.string().regex(safeNamePattern).refine(isNotReservedKeyword, isReservedKeywordError),
+    })
+    .optional(),
+  /**
    * A list of paths relative to the project directory that should be ignored by nitrogen.
    * Nitrogen will not look for `.nitro.ts` specs in these paths.
    */
