@@ -7,7 +7,9 @@ import { getHybridClassManifestOptions } from './hybridClassManifest.js'
 import { NitroConfig } from './config/NitroConfig.js'
 import type { SourceImport } from './syntax/SourceFile.js'
 
-const platformSchema = z.enum(['apple', 'android'])
+const platformSchema = z.enum(['apple', 'android', 'harmony'])
+/** Every platform nitrogen generates code for, in generation order. */
+export const allPlatforms: readonly Platform[] = platformSchema.options
 export type Platform = z.infer<typeof platformSchema>
 export type Language = 'c++' | 'swift' | 'kotlin'
 
@@ -162,6 +164,10 @@ const platformOptionsSchemas = {
     path: ['language'],
     message: 'Android supports only Kotlin and C++ implementations.',
   }),
+  harmony: platformOptionsSchema.refine((options) => options.language === 'c++', {
+    path: ['language'],
+    message: 'HarmonyOS supports only C++ implementations.',
+  }),
 }
 
 /** Resolve native implementations within the project owning the spec. */
@@ -244,7 +250,7 @@ export function getHybridObjectLiteralOptions(declaration: ClassDeclaration): De
   if (declaration.getSourceFile().getBaseName().endsWith('.nitro.d.ts')) {
     return getHybridClassManifestOptions(declaration, name)
   }
-  throw new Error(`${name}: Declare \`@Apple(...)\` or \`@Android(...)\` on this class in its \`.nitro.ts\` spec.`)
+  throw new Error(`${name}: Declare \`@Apple(...)\`, \`@Android(...)\` or \`@Harmony(...)\` on this class in its \`.nitro.ts\` spec.`)
 }
 
 interface ParseHybridObjectPlatformsOptions {

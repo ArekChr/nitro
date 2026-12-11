@@ -40,6 +40,18 @@ export class NitroConfig {
   }
 
   /**
+   * Returns the name of the HarmonyOS C++ library (aka name in CMakeLists.txt `add_library(..)`).
+   * @throws If nitro.json has no `harmony` section.
+   */
+  getHarmonyCxxLibName(): string {
+    const harmony = this.config.harmony
+    if (harmony == null) {
+      throw new Error('nitro.json: Add `"harmony": { "cxxLibName": "..." }` to generate specs declaring `@Harmony(...)`.')
+    }
+    return harmony.cxxLibName
+  }
+
+  /**
    * Returns the Apple module name of the module that will be generated: its Swift module and SwiftPM product.
    * @example `NitroTest`
    */

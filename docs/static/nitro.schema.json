@@ -57,6 +57,17 @@
       },
       "description": "Required: Android configuration"
     },
+    "harmony": {
+      "type": "object",
+      "required": ["cxxLibName"],
+      "properties": {
+        "cxxLibName": {
+          "$ref": "#/definitions/name",
+          "description": "Represents the name of the HarmonyOS C++ library (aka name in CMakeLists.txt `add_library(..)`)."
+        }
+      },
+      "description": "HarmonyOS configuration. Required when a spec declares `@Harmony(...)`."
+    },
     "ignorePaths": {
       "type": "array",
       "items": {

@@ -5,6 +5,7 @@ import {
   getHybridObjectLiteralOptions,
   parseHybridObjectPlatforms,
   type Platform,
+  allPlatforms,
   type Language,
 } from './getPlatformSpecs.js'
 import { generatePlatformFiles } from './createPlatformSpec.js'
@@ -17,6 +18,7 @@ import { groupByPlatform, type SourceFile } from './syntax/SourceFile.js'
 import { Logger } from './Logger.js'
 import { NitroConfig } from './config/NitroConfig.js'
 import { createAndroidAutolinking } from './autolinking/createAndroidAutolinking.js'
+import { assertHarmonyConfig, createHarmonyAutolinking } from './autolinking/createHarmonyAutolinking.js'
 import { createAppleAutolinking } from './autolinking/createAppleAutolinking.js'
 import { updateSwiftPackageManifest } from './autolinking/apple/updateSwiftPackageManifest.js'
 import { getImportsCode } from './syntax/getImportCode.js'
@@ -146,6 +148,7 @@ export async function runNitrogen({ baseDirectory, outputDirectory }: NitrogenOp
   const specsByPlatform: Record<Platform, HybridObjectSpec[]> = {
     apple: [],
     android: [],
+    harmony: [],
   }
   const filesAfter: string[] = []
   const generatedSources: SourceFile[] = []
@@ -181,13 +184,16 @@ export async function runNitrogen({ baseDirectory, outputDirectory }: NitrogenOp
         })
         hybridClasses.push({ name: typeName, platforms: literalOptions })
 
-        const allPlatforms: Platform[] = ['apple', 'android']
         const platforms = allPlatforms.filter((platform) => platformSpec[platform] != null)
         if (platforms.length === 0) {
           throw new Error(
             `${typeName} does not declare any platforms - nothing can be generated. ` +
-              `Add \`@Apple(...)\` or \`@Android(...)\` to the declared class.`
+              `Add \`@Apple(...)\`, \`@Android(...)\` or \`@Harmony(...)\` to the declared class.`
           )
+        }
+
+        if (platforms.includes('harmony')) {
+          assertHarmonyConfig()
         }
 
         Logger.info(`    ⚙️   Generating specs for HybridObject "${chalk.bold(typeName)}"...`)
@@ -217,7 +223,7 @@ export async function runNitrogen({ baseDirectory, outputDirectory }: NitrogenOp
         // Group the files by platform ({ apple: [], android: [], shared: [] })
         const filesPerPlatform = groupByPlatform(allFiles)
         // Loop through each platform one by one so that it has some kind of order (per-platform)
-        for (const platform of ['shared', 'apple', 'android'] as const) {
+        for (const platform of ['shared', ...allPlatforms] as const) {
           const files = filesPerPlatform[platform]
           let language: Language | undefined
           if (platform === 'shared') {
@@ -347,6 +353,9 @@ ${imports}
   }
   if (usedPlatforms.includes('android')) {
     autolinkingFiles.push(createAndroidAutolinking(specsByPlatform.android, generatedSources))
+  }
+  if (usedPlatforms.includes('harmony')) {
+    autolinkingFiles.push(createHarmonyAutolinking(specsByPlatform.harmony, generatedSources))
   }
 
   for (const autolinking of autolinkingFiles) {
